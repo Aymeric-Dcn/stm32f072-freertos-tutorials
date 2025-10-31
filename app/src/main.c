@@ -150,6 +150,15 @@ void vTaskHWM (void *pvParameters)
 	}
 }
 
+/*
+ * Malloc failed Basic Hook
+ */
+void vApplicationMallocFailedHook()
+{
+	my_printf("Malloc Failed\r\n");
+
+	while(1);
+}
 ///*
 // * Timer Callback
 // */
@@ -169,6 +178,19 @@ void vTaskHWM (void *pvParameters)
  * PA8 as MCO with /16 prescaler    -> 3MHz
  */
 
+/*
+ * Assertion Handler
+ */
+void vAssertCalled( char *file, int line )
+{
+	taskDISABLE_INTERRUPTS();
+
+	my_printf("Assertion Failed\r\n");
+	my_printf("File %s\r\n", file);
+	my_printf("Line %d\r\n", line);
+
+	while(1);
+}
 static void SystemClock_Config()
 {
 	uint32_t	HSE_Status;
