@@ -112,11 +112,12 @@ void HardFault_Handler(void)
 /**
   * This function handles EXTI line 13 interrupt request.
   */
-//extern xSemaphoreHandle xSem;
+
+extern xSemaphoreHandle xSem;
 
 void EXTI4_15_IRQHandler()
 {
-	//portBASE_TYPE xHigherPriorityTaskWoken = pdFALSE;
+	portBASE_TYPE xHigherPriorityTaskWoken = pdFALSE;
 
 	// Test for line 13 pending interrupt
 	if ((EXTI->PR & EXTI_PR_PR13_Msk) != 0)
@@ -125,10 +126,10 @@ void EXTI4_15_IRQHandler()
 		EXTI->PR = EXTI_PR_PR13;
 
 		// Release the semaphore
-		//xSemaphoreGiveFromISR(xSem, &xHigherPriorityTaskWoken);
+		xSemaphoreGiveFromISR(xSem, &xHigherPriorityTaskWoken);
 
 	    // Perform a context switch to the waiting task
-	    //portEND_SWITCHING_ISR(xHigherPriorityTaskWoken);
+	    portEND_SWITCHING_ISR(xHigherPriorityTaskWoken);
 	}
 }
 
