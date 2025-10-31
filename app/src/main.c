@@ -42,20 +42,19 @@ int main()
 	}
 }
 /*
- *	Task_1 toggles LED every 10ms
+ *	Task1 toggles LED every 10ms
  */
 void vTask1 (void *pvParameters)
 {
+	portTickType	xLastWakeTime;
 	uint16_t	count;
 	count = 0;
+	// Initialize timing
+	xLastWakeTime = xTaskGetTickCount();
 	while(1)
 	{
-		// Toggle LED only if button released
-		if (BSP_PB_GetState()==0)
-		{
-			BSP_LED_Toggle();
-			count++;
-		}
+		BSP_LED_Toggle();
+		count++;
 		// Release semaphore every 10 count
 		if (count == 10)
 		{
@@ -63,7 +62,7 @@ void vTask1 (void *pvParameters)
 			count = 0;
 		}
 		// Wait here for 10ms since last wakeup
-		vTaskDelay(10);
+		vTaskDelayUntil (&xLastWakeTime, (10/portTICK_RATE_MS));
 	}
 }
 /*
