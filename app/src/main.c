@@ -13,11 +13,14 @@ static void SystemClock_Config	(void);
 
 // FreeRTOS tasks
 void vTask1 		(void *pvParameters);
-xTaskHandle			vTask1_handle;
 void vTask2 		(void *pvParameters);
-xTaskHandle			vTask2_handle;
-void vTask3 		(void *pvParameters);
-xTaskHandle			vTask3_handle;
+// Timer callback function
+void vTaskTimer		(TimerHandle_t xTimer);
+// Declare Timer Object
+TimerHandle_t	my_timer;
+TickType_t	ticks;
+// Trace User Events Channels
+traceString ue1;
 // Kernel objects
 
 
@@ -37,10 +40,16 @@ int main()
 	my_printf("Console Ready!\r\n");
 	// Start Trace Recording
 	xTraceEnable(TRC_START);
+	// Create Timer object
+	my_timer = xTimerCreate("my_timer", 200, pdTRUE, NULL, vTaskTimer);
+	// Start Timer
+	xTimerStart(my_timer, 0);
+	ticks = xTimerGetExpiryTime(my_timer);
+	// Register the Trace User Event Channels
+	ue1 = xTraceRegisterString("ticks");
 	// Create Tasks
-	xTaskCreate(vTask1,	"Task_1", 128, NULL, 3, &vTask1_handle);
-	xTaskCreate(vTask2,	"Task_2", 128, NULL, 2, &vTask2_handle);
-	xTaskCreate(vTask3,	"Task_3", 128, NULL, 1, &vTask3_handle);
+	xTaskCreate(vTask1,		"Task_1", 		256, NULL, 1, NULL);
+	xTaskCreate(vTask2,		"Task_2", 		256, NULL, 2, NULL);
 	// Start the Scheduler
 	vTaskStartScheduler();
 	while(1)
@@ -51,60 +60,40 @@ int main()
 
 /*
  *	Task_1
- *	- Sends a notification to Task_3 every 500ms
  */
 void vTask1 (void *pvParameters)
 {
-	uint8_t		msg[] = "Hello from task #1\r\n";
 	while(1)
 	{
-		// Notify Task_3 on slot #0
-		xTaskNotifyIndexed(vTask3_handle, 0, (uint32_t)msg, eSetValueWithOverwrite );
-		// Wait
-		vTaskDelay(500);
+		my_printf("-");
+		// Wait for 1s
+		vTaskDelay(1000);
 	}
 }
 /*
  *	Task_2
- *	- Sends a notification to Task_3 every 1000ms
  */
 void vTask2 (void *pvParameters)
 {
-	uint8_t		msg[] = "Hello from task #2\r\n";
 	while(1)
 	{
-		// Notify Task_3 on slot #1
-		xTaskNotifyIndexed(vTask3_handle, 1, (uint32_t)msg, eSetValueWithOverwrite );
-		// Wait
-		vTaskDelay(1000);
+		my_printf("#");
+		// Wait for 500ms
+		vTaskDelay(500);
 	}
 }
 
 /*
- *	Task_3
- *	- Sends a message to console when a notification is received
+ * Timer Callback
  */
-void vTask3 (void *pvParameters)
+void vTaskTimer (TimerHandle_t xTimer)
 {
-	BaseType_t	notif_pending;
-	uint8_t		*pmsg;
-	uint8_t		slot_index;
-	while(1)
-	{
-		BSP_LED_Toggle();
-		for(slot_index = 0; slot_index<2; slot_index++)
-		{
-			// Poll notification on slot #0 with no timeout
-			notif_pending = xTaskNotifyWaitIndexed(slot_index, 0, 0, (uint32_t *)&pmsg, 0);
-			// If a notification was received
-			if (notif_pending == pdPASS)
-			{
-		        my_printf("Notification received on slot[%d] : %s", slot_index, pmsg);
-			}
-		}
-		// Polling period
-		vTaskDelay(100);
-	}
+	vTracePrintF(ue1, (char *)"%d", (uint32_t)ticks);
+
+	my_printf("\tTimer callback\r\n");
+
+	ticks = xTimerGetExpiryTime(my_timer);
+	BSP_LED_Toggle();
 }
 /*
  * Clock configuration for the Nucleo STM32F072RB board
