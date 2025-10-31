@@ -109,6 +109,24 @@ void HardFault_Handler(void)
 {
 }*/
 
+/**
+  * This function handles EXTI line 13 interrupt request.
+  */
+extern xSemaphoreHandle xSem;
+
+void EXTI4_15_IRQHandler()
+{
+	// Test for line 13 pending interrupt
+	if ((EXTI->PR & EXTI_PR_PR13_Msk) != 0)
+	{
+		// Clear pending bit 13 by writing a '1'
+		EXTI->PR = EXTI_PR_PR13;
+
+		// Release the semaphore
+		xSemaphoreGiveFromISR(xSem, NULL);
+	}
+}
+
 
 /**
   * @}

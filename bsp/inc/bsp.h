@@ -32,4 +32,9 @@ uint8_t    BSP_PB_GetState	(void);
  */
 
 void	BSP_Console_Init	(void);
+
+/*
+ * BSP_NVIC_Init
+ */
+void	BSP_NVIC_Init		(void);
 #endif /* INC_BSP_H_ */
