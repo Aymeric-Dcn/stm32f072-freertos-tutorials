@@ -12,11 +12,14 @@
 static void SystemClock_Config	(void);
 
 // FreeRTOS tasks
-void vTask1 	(void *pvParameters);
-void vTask2 	(void *pvParameters);
-
+void vTask1 		(void *pvParameters);
+void vTask2 		(void *pvParameters);
+void vTaskConsole 	(void *pvParameters);
 // Kernel Objects
-xSemaphoreHandle xConsoleMutex;
+xQueueHandle	xConsoleQueue;
+
+// Define the message_t type as an array of 64 char
+typedef uint8_t msg_t[64];
 
 // Main program
 int main()
@@ -36,14 +39,21 @@ int main()
 	// Start Trace Recording
 	vTraceEnable(TRC_START);
 
-	// Create Tasks
-	xTaskCreate(vTask1, "Task_1", 256, NULL, 1, NULL);
-	xTaskCreate(vTask2, "Task_2", 256, NULL, 2, NULL);
-	// Create a Mutex for accessing the console
-	xConsoleMutex = xSemaphoreCreateMutex();
 
-	// Give a nice name to the Mutex in the trace recorder
-	vTraceSetMutexName(xConsoleMutex, "Console Mutex");
+
+
+    // Create Queue to hold console messages
+	xConsoleQueue = xQueueCreate(4, sizeof(msg_t));
+
+	// Give a nice name to the Queue in the trace recorder
+	vTraceSetQueueName(xConsoleQueue, "Console Queue");
+	// Create Tasks
+	xTaskCreate(vTask1, 		"Task_1",       256, NULL, 3, NULL);
+	xTaskCreate(vTask2, 		"Task_2",       256, NULL, 2, NULL);
+	xTaskCreate(vTaskConsole, 	"Task_Console", 256, NULL, 1, NULL);
+
+	// Start the Scheduler
+	vTaskStartScheduler();
 
 	// Start the Scheduler
 	vTaskStartScheduler();
@@ -59,40 +69,62 @@ int main()
  */
 void vTask1 (void *pvParameters)
 {
+	msg_t 	msg;
+
 	while(1)
 	{
-		// Take Mutex
-		xSemaphoreTake(xConsoleMutex, portMAX_DELAY);
+		// Prepare message
+		my_sprintf((char *)msg, "With great power comes great responsibility\r\n");
 
-		// Send message to console
-		my_printf("With great power comes great responsibility\r\n");
+		// Send message to the Console Queue
+		xQueueSendToBack(xConsoleQueue, &msg, 0);
 
-		// Release Mutex
-		xSemaphoreGive(xConsoleMutex);
-
+		// Wait for 20ms
 		vTaskDelay(20);
 	}
 }
-
 /*
  *	Task_2
  */
 void vTask2 (void *pvParameters)
 {
+	msg_t 	msg;
+	uint8_t	index = 0;
+
 	while(1)
 	{
-		// Take Mutex
-		xSemaphoreTake(xConsoleMutex, portMAX_DELAY);
+		// Prepare message
+		my_sprintf((char *)msg, "%d# ", index);
 
-		// Send message to console
-		my_printf("#");
+		// Send message to Console Queue
+		xQueueSendToBack(xConsoleQueue, &msg, 0);
 
-		// Release Mutex
-		xSemaphoreGive(xConsoleMutex);
+		// Increment index
+		(index==9) ? index=0 : index++;
 
-		vTaskDelay(1);
+		// Wait for 2ms
+		vTaskDelay(2);
 	}
 }
+/*
+ * Task_Console
+ */
+void vTaskConsole (void *pvParameters)
+{
+	msg_t msg;
+
+	while(1)
+	{
+		// Wait for something in the message Queue
+		xQueueReceive(xConsoleQueue, &msg, portMAX_DELAY);
+
+		// Send message to console
+		my_printf((char *)msg);
+	}
+}
+
+
+
 
 /*
  * Clock configuration for the Nucleo STM32F072RB board
