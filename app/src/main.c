@@ -7,33 +7,26 @@
 #include "stm32f0xx.h"
 #include "bsp.h"
 #include "main.h"
-
 // Static functions
-static void SystemClock_Config (void);
-
+static void SystemClock_Config	(void);
 // FreeRTOS tasks
 void vTask1 	(void *pvParameters);
 void vTask2 	(void *pvParameters);
-
 // Kernel objects
 xSemaphoreHandle xSem;
-
-// Main function
+// Main program
 int main()
 {
 	// Configure System Clock
 	SystemClock_Config();
-
-	// Initialize LED & Button pin
+	// Initialize LED pin
 	BSP_LED_Init();
+	// Initialize the user Push-Button
 	BSP_PB_Init();
-
 	// Initialize Debug Console
 	BSP_Console_Init();
-	my_printf("Console ready!\r\n");
-
 	// Start Trace Recording
-	xTraceEnable(TRC_START);
+	vTraceEnable(TRC_START);
 	// Create Semaphore object (this is not a 'give')
 	xSem = xSemaphoreCreateBinary();
 	// Give a nice name to the Semaphore in the trace recorder
@@ -43,11 +36,64 @@ int main()
 	xTaskCreate(vTask2, "Task_2", 256, NULL, 2, NULL);
 	// Start the Scheduler
 	vTaskStartScheduler();
-
-
 	while(1)
 	{
 		// The program should never be here...
+	}
+}
+/*
+ *	Task_1 toggles LED every 10ms
+ */
+void vTask1 (void *pvParameters)
+{
+	uint16_t	count;
+	count = 0;
+	while(1)
+	{
+		// Toggle LED only if button released
+		if (BSP_PB_GetState()==0)
+		{
+			BSP_LED_Toggle();
+			count++;
+		}
+		// Release semaphore every 10 count
+		if (count == 10)
+		{
+			xSemaphoreGive(xSem);
+			count = 0;
+		}
+		// Wait here for 10ms since last wakeup
+		vTaskDelay(10);
+	}
+}
+/*
+ *	Task_2 sends a message to console when xSem semaphore is given
+ */
+void vTask2 (void *pvParameters)
+{
+	portBASE_TYPE   xStatus;
+	uint16_t        count;
+	count = 0;
+	// Take the semaphore once to make sure it is empty
+	xSemaphoreTake(xSem, 0);
+	while(1)
+	{
+		// Wait here for Semaphore with 2s timeout
+		xStatus = xSemaphoreTake(xSem, 2000);
+		// Test the result of the take attempt
+		if (xStatus == pdPASS)
+		{
+			// The semaphore was taken as expected
+			// Display console message
+			my_printf("Hello %2d from task2\r\n", count);
+			count++;
+		}
+		else
+		{
+			// The 2s timeout elapsed without Semaphore being taken
+			// Display another message
+			my_printf("Hey! Where is my semaphore?\r\n");
+		}
 	}
 }
 
@@ -121,47 +167,4 @@ static void SystemClock_Config()
 
 	// Update SystemCoreClock global variable
 	SystemCoreClockUpdate();
-}
-
-
-/*
- *	Task_1 toggles LED every 10ms
- */
-void vTask1 (void *pvParameters)
-{
-	uint16_t	count;
-	count = 0;
-	while(1)
-	{
-		BSP_LED_Toggle();
-		count++;
-		// Release semaphore every 10 count
-		if (count == 10)
-		{
-			xSemaphoreGive(xSem);    // <-- This is where the semaphore is given
-			count = 0;
-		}
-		// Wait
-		vTaskDelay(10);
-	}
-}
-
-/*
- *	Task_2 sends a message to console when xSem semaphore is given
- */
-void vTask2 (void *pvParameters)
-{
-	uint16_t 	count;
-	count = 0;
-	// Take the semaphore once to make sure it is empty
-	xSemaphoreTake(xSem, 0);
-	while(1)
-	{
-		// Wait for Semaphore endlessly
-		xSemaphoreTake(xSem, portMAX_DELAY);    //<-- This is where the semaphore is taken
-		// Reaching this point means that semaphore has been taken successfully
-        // Display console message
-        my_printf("Hello %2d from task2\r\n", count);
-		count++;
-	}
 }
