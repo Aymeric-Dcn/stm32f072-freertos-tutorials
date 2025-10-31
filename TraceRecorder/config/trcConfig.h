@@ -64,7 +64,7 @@ extern "C" {
  *
  * Default value is 1.
  */
-#define TRC_CFG_INCLUDE_MEMMANG_EVENTS 0
+#define TRC_CFG_INCLUDE_MEMMANG_EVENTS 1
 
 /**
  * @def TRC_CFG_INCLUDE_USER_EVENTS

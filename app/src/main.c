@@ -120,23 +120,31 @@ static void SystemClock_Config()
 
 
 /*
- *	Task1 toggles LED every 300ms
+ *	Task1 toggles LED every 30ms
  */
 void vTask1 (void *pvParameters)
 {
+	uint32_t	i;
+
 	while(1)
 	{
 		BSP_LED_Toggle();
-		vTaskDelay(30); // Set the speed of the tasks
+
+		// Let us try the stupid delay here, now.
+		//vTaskDelay(30);
+		for(i=0; i<100000; i++);	// <-- Stupid loop now here
 	}
 }
+
 /*
- *	Task2 sends a message to console every 1s
+ *	Task2 sends a message to console every 100ms
  */
 void vTask2 (void *pvParameters)
 {
-	uint16_t count;
+	uint16_t 	count;
+
 	count = 0;
+
 	while(1)
 	{
 		my_printf("Hello %2d from task2\r\n", count);
