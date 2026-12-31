@@ -1,5 +1,7 @@
 # STM32F072 FreeRTOS tutorials
 
+[![Build](https://github.com/Aymeric-Dcn/stm32f072-freertos-tutorials/actions/workflows/build.yml/badge.svg)](https://github.com/Aymeric-Dcn/stm32f072-freertos-tutorials/actions/workflows/build.yml)
+
 FreeRTOS on the **STM32F072RB** (NUCLEO-F072RB board), written while following **Laurent Latorre's FreeRTOS tutorials** on [pomad.fr](https://pomad.fr/tutorials/freertos). Bare-metal BSP (registers + CMSIS, no HAL), FreeRTOS kernel, and Percepio TraceRecorder for tracing.
 
 All credit for the course, the approach and the original examples goes to Laurent Latorre. This repository is my own implementation of the exercises, kept as a working base for future RTOS projects. The bare-metal companion repository is [stm32f072-baremetal-tutorials](https://github.com/Aymeric-Dcn/stm32f072-baremetal-tutorials).
@@ -54,3 +56,7 @@ git checkout 09-interrupts   # go back to a given tutorial
 - Target: STM32F072RBTx, Cortex-M0, 48 MHz, 1 kHz tick, heap_1 (7 KB), GNU Tools for STM32.
 - The history was cleaned up when moving from the school GitLab: the startup file is the official `startup_stm32f072xb.s` from ST's CMSIS (v2.3.6) in every commit (the original used the STM32F070xB one, whose vector table lacks e.g. `TIM6_DAC_IRQHandler` and `DMA1_Channel4_5_6_7_IRQHandler`), and the linker script path is now relative.
 - FreeRTOS is © Amazon.com (MIT), TraceRecorder © Percepio, CMSIS © ARM and STMicroelectronics, under their own licenses (see file headers).
+
+## Build from the command line
+
+Besides STM32CubeIDE, the project builds with the GNU Arm toolchain alone: `make` produces `build/stm32f072-freertos.elf` and `.bin` (the latest tutorial). GitHub Actions runs the same build on every push.
